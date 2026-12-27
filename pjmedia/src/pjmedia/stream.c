@@ -2355,6 +2355,16 @@ PJ_DEF(pj_status_t) pjmedia_stream_create( pjmedia_endpt *endpt,
         if (info->rtp_seq_ts_set) {
             c_strm->rtcp.stat.rtp_tx_last_seq = info->rtp_seq;
             c_strm->rtcp.stat.rtp_tx_last_ts = info->rtp_ts;
+        } else {
+            /* Start from the RTP session's random initial values, not 0: a
+             * stream restarted before (or while) its first packet is sent
+             * continues from these. Continuing from 0 after that packet makes
+             * SRTP reject everything the new stream sends as replayed.
+             */
+            c_strm->rtcp.stat.rtp_tx_last_seq =
+                                    pj_ntohs(c_strm->enc->rtp.out_hdr.seq);
+            c_strm->rtcp.stat.rtp_tx_last_ts =
+                                    pj_ntohl(c_strm->enc->rtp.out_hdr.ts);
         }
 
         /* Subscribe to RTCP events */
